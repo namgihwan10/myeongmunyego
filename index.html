@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- ============================================================
+       [수정 위치 1] 페이지 제목과 설명
+       브라우저 탭에 보이는 이름과 검색·공유 시 설명입니다.
+       ============================================================ -->
+  <title>방학 공부 플래너</title>
+  <meta name="description" content="방학 기간과 과목별 목표를 넣으면 주간·일간 공부 계획표를 자동으로 만들어 주는 플래너" />
+
+  <!-- 글꼴: 인터넷이 연결되어 있으면 Pretendard(본문)와 Do Hyeon(제목)을 불러옵니다.
+       인터넷이 없어도 기기 기본 한글 글꼴로 자연스럽게 보입니다. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" />
+
+  <style>
+    /* ============================================================
+       [수정 위치 2] 색상과 글꼴
+       아래 변수만 바꾸면 전체 색이 바뀝니다.
+       ============================================================ */
+    :root {
+      --ink: #1F2A44;        /* 글자·테두리 기본색 (진한 남색) */
+      --muted: #5B6782;      /* 보조 글자색 */
+      --line: #DCE3EE;       /* 옅은 테두리 */
+      --paper: #F7F9FC;      /* 배경 */
+      --grid: #E6ECF5;       /* 모눈 줄 색 */
+      --hl: #FFE45C;         /* 강조 형광펜 색 */
+      --danger: #A3173B;     /* 경고 글자색 */
+      --danger-bg: #FFF1F4;  /* 경고 배경 */
+      --ok-bg: #E9FBF3;      /* 완료 배경 */
+      --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+      --font-title: "Do Hyeon", var(--font-body);
+    }
+
+    /* ---------- 기본 ---------- */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; color: var(--ink); font-family: var(--font-body); line-height: 1.7;
+      word-break: keep-all;
+      /* 모눈 노트 배경 (이미지 없이 CSS로 그림) */
+      background-color: var(--paper);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 120px; }
+    .title { font-family: var(--font-title); font-weight: 400; letter-spacing: -0.01em; line-height: 1.15; margin: 0; }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.875rem; }
+    .center { text-align: center; }
+    .hidden { display: none !important; }
+
+    /* ---------- 머리말 ---------- */
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+    header h1 { font-size: 2.2rem; }
+    #summary { margin: 6px 0 0; }
+
+    /* ---------- 카드 ---------- */
+    .card { background: #fff; border: 2px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink); padding: 18px; margin-top: 16px; }
+    .card h2 { font-size: 1.3rem; }
+
+    /* ---------- 탭 (컴퓨터: 위쪽 / 휴대폰: 아래쪽) ---------- */
+    .tabs-top { display: flex; gap: 4px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px; }
+    .tabs-top button { border: 0; background: none; border-radius: 999px; padding: 6px 16px; font-weight: 700; font-size: 0.9rem; }
+    .tabs-top button[aria-current="page"] { background: var(--ink); color: #fff; }
+    .tabs-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 2px solid var(--ink);
+      display: none; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); }
+    .tabs-bottom button { border: 0; background: none; padding: 14px 0; font-weight: 700; font-size: 0.95rem; color: var(--muted); }
+    .tabs-bottom button[aria-current="page"] { color: var(--ink); }
+    .tabs-bottom button[aria-current="page"] span { background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 92%, transparent 92%); }
+    @media (max-width: 767px) {
+      .tabs-top { display: none; }
+      .tabs-bottom { display: grid; }
+    }
+
+    /* ---------- 입력 양식 ---------- */
+    label.field-wrap { display: block; }
+    .lbl { display: block; margin-bottom: 6px; font-size: 0.85rem; font-weight: 700; }
+    .field { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font-size: 16px; }
+    .field:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--hl); }
+    .grid3 { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); margin-top: 14px; }
+    .row-flex { display: flex; align-items: center; gap: 8px; }
+    @media (max-width: 600px) { .grid3 { grid-template-columns: 1fr; } }
+
+    .days { display: flex; flex-wrap: wrap; gap: 4px; }
+    .day-btn { width: 38px; height: 38px; border-radius: 999px; border: 2px solid var(--line); background: #fff; font-weight: 700; font-size: 0.9rem; }
+    .day-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+    .subject { border: 2px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 12px; border-left-width: 8px; }
+    .subject .r1 { display: grid; gap: 10px; grid-template-columns: 1fr 1.4fr; }
+    .subject .r2 { display: grid; gap: 8px; grid-template-columns: 1fr 0.8fr 1fr auto; align-items: end; margin-top: 10px; }
+    .icon-btn { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 1.1rem; }
+    .icon-btn:disabled { opacity: 0.3; }
+    .add-btn { margin-top: 12px; border: 2px dashed var(--ink); border-radius: 12px; background: none; padding: 10px 16px; font-weight: 700; }
+    .main-btn { width: 100%; margin-top: 14px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; padding: 14px; font-size: 1.1rem; font-weight: 700; }
+    .link-btn { display: block; margin: 16px auto 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
+    .error { color: var(--danger); font-weight: 700; }
+    .warn-card { background: var(--danger-bg); }
+
+    /* ---------- 날짜 이동 ---------- */
+    .nav-row { display: flex; align-items: center; gap: 8px; }
+    .nav-row > div { flex: 1; text-align: center; }
+    .nav-row h2 { font-size: 1.6rem; }
+
+    /* ---------- 할 일 목록 ---------- */
+    .tasks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .task { border: 2px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; }
+    .task.done { border-color: var(--ink); background: #FBFCFE; }
+    .task-top { display: flex; align-items: center; gap: 12px; }
+    .check { width: 32px; height: 32px; flex-shrink: 0; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-weight: 900; font-size: 1.1rem; line-height: 1; }
+    .check:disabled { opacity: 0.4; }
+    .task-body { flex: 1; min-width: 0; }
+    .hl-text { font-weight: 700; } /* 과목 이름 아래 형광펜 효과 (색은 과목마다 JS에서 지정) */
+    .strike { text-decoration: line-through; color: var(--muted); }
+    .extra { color: #C2264B; font-size: 0.75rem; font-weight: 700; }
+    .ghost-btn { border: 0; background: none; border-radius: 8px; padding: 4px 8px; font-weight: 700; color: var(--muted); font-size: 0.875rem; }
+    .partial { display: flex; align-items: center; gap: 8px; margin: 10px 0 0 44px; }
+    .partial .field { width: 96px; }
+    .done-msg { margin-top: 14px; background: var(--ok-bg); border-radius: 12px; padding: 12px; text-align: center; font-weight: 700; }
+
+    /* ---------- 주간 ---------- */
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 14px; font-size: 0.875rem; }
+    .legend i { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--ink); border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+    .week-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+    .week-day { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; margin: 0; padding: 12px; }
+    .week-day.today { outline: 4px solid #F5C400; outline-offset: 2px; }
+    .week-day.rest { opacity: 0.6; }
+    .date-col { width: 48px; flex-shrink: 0; text-align: center; }
+    .date-col b { display: block; font-family: var(--font-title); font-weight: 400; font-size: 1.6rem; line-height: 1.2; }
+    .dow { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+    .dow.sun { color: #C2264B; } .dow.sat { color: #2766C2; }
+    .chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+    .chip { border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; font-size: 0.875rem; background: #fff; }
+    .chip.ok { border-color: var(--ink); }
+    .badge { flex-shrink: 0; margin-top: 4px; border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; }
+    .badge.done { background: var(--ink); color: #fff; }
+    .badge.missed { background: #FFE3EA; color: var(--danger); }
+    .badge.today { background: var(--hl); }
+
+    /* ---------- 달성률 막대그래프 ---------- */
+    .big { display: flex; align-items: center; gap: 20px; }
+    .big .num { font-family: var(--font-title); font-size: 3.6rem; line-height: 1; }
+    .bars { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 20px; }
+    .bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .bar { position: relative; height: 28px; overflow: hidden; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+    .bar-fill { height: 100%; transition: width 0.5s; }
+    .bar-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+    .pct { font-family: var(--font-title); font-size: 1.15rem; }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- ============================================================
+         [수정 위치 3] 머리말 (앱 이름)
+         ============================================================ -->
+    <header>
+      <div>
+        <h1 class="title">방학 공부 플래너</h1>
+        <p id="summary" class="muted"></p>
+      </div>
+      <nav class="tabs-top hidden" id="tabsTop" aria-label="화면"></nav>
+    </header>
+
+    <!-- 화면 1: 계획 만들기 / 수정 -->
+    <section id="view-setup">
+      <form id="setupForm" novalidate>
+        <p id="intro" style="font-size:1.05rem;margin:20px 0 0">
+          방학 기간과 목표를 넣으면 날마다 할 분량을 나눠 드려요. 비어 있는 칸을 내 계획으로 채워 주세요.
+        </p>
+
+        <div class="card">
+          <h2 class="title">기간과 시간</h2>
+          <div class="grid3">
+            <label class="field-wrap"><span class="lbl">방학 시작일 *</span>
+              <input type="date" class="field" id="startInput" required /></label>
+            <label class="field-wrap"><span class="lbl">방학 종료일 *</span>
+              <input type="date" class="field" id="endInput" required /></label>
+            <label class="field-wrap"><span class="lbl">하루 공부 가능 시간 *</span>
+              <span class="row-flex"><input type="number" min="0.5" max="16" step="0.5" inputmode="decimal" class="field" id="hoursInput" placeholder="[내용 입력 필요]" /><span>시간</span></span></label>
+          </div>
+          <div style="margin-top:14px">
+            <span class="lbl">쉬는 요일 (누르면 선택돼요)</span>
+            <div class="days" id="restDays"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="title">과목별 목표</h2>
+          <p class="muted small" style="margin:4px 0 0">문제집은 쪽이나 단원, 단어는 개수처럼 나눌 수 있는 단위로 적어 주세요.</p>
+          <div id="subjectList"></div>
+          <button type="button" class="add-btn" id="addSubject">＋ 과목 더하기</button>
+        </div>
+
+        <div class="card" id="checkCard">
+          <p id="feasibility" style="margin:0"></p>
+          <p id="feasWarn" class="error small hidden" style="margin:4px 0 0">하루 가능 시간보다 많아요. 목표를 줄이거나 쉬는 요일을 줄이면 무리 없이 끝낼 수 있어요.</p>
+          <p id="formError" class="error hidden" role="alert" style="margin:8px 0 0"></p>
+          <button type="submit" class="main-btn" id="submitBtn">계획표 만들기</button>
+          <p id="keepNote" class="muted small center hidden" style="margin:8px 0 0">지금까지 체크한 기록은 그대로 남아요.</p>
+        </div>
+
+        <button type="button" class="link-btn muted small hidden" id="resetBtn">계획과 기록 모두 지우기</button>
+      </form>
+    </section>
+
+    <!-- 화면 2: 일간(오늘) -->
+    <section id="view-day" class="hidden" style="margin-top:24px"></section>
+
+    <!-- 화면 3: 주간 -->
+    <section id="view-week" class="hidden" style="margin-top:24px"></section>
+
+    <!-- 화면 4: 달성률 -->
+    <section id="view-stats" class="hidden" style="margin-top:8px"></section>
+  </div>
+
+  <nav class="tabs-bottom hidden" id="tabsBottom" aria-label="화면"></nav>
+
+  <script>
+    /* ============================================================
+       [수정 위치 4] 기본 설정값
+       - COLORS: 과목마다 돌아가며 쓰는 형광펜 색
+       - DEFAULT_SUBJECTS: 처음 열었을 때 보이는 과목 칸.
+         알려 주지 않은 값(문제집 쪽수, 1단위당 걸리는 시간)은 비워 두고
+         칸 안에 [내용 입력 필요]로 표시합니다.
+       ============================================================ */
+    const COLORS = ["#FFE45C", "#FF9EC0", "#86DDBE", "#8CC8FF", "#C3B1FF", "#FFB877"];
+    const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+    const DEFAULT_SUBJECTS = [
+      { name: "수학", goal: "문제집 1권", total: 0, unit: "쪽", minutesPerUnit: 0 },
+      { name: "영어", goal: "단어 600개", total: 600, unit: "개", minutesPerUnit: 0 },
+    ];
+    const STORAGE_KEY = "vacation-planner-v1"; // 브라우저에 저장할 때 쓰는 이름
+
+    /* ============================================================
+       날짜 도우미 함수
+       ============================================================ */
+    function toISO(d) {
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function parseISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+    function addDays(s, n) { const d = parseISO(s); d.setDate(d.getDate() + n); return toISO(d); }
+    function fmtDate(s, withDay = true) {
+      const d = parseISO(s);
+      return (d.getMonth() + 1) + "월 " + d.getDate() + "일" + (withDay ? " (" + WEEKDAYS[d.getDay()] + ")" : "");
+    }
+    function fmtMinutes(m) {
+      const h = Math.floor(m / 60), r = Math.round(m % 60);
+      if (!h) return r + "분";
+      return r ? h + "시간 " + r + "분" : h + "시간";
+    }
+    // 오늘 날짜. 시험해 볼 때는 주소 끝에 ?today=2027-01-05 처럼 붙이면 그날을 오늘로 봅니다.
+    function todayISO() {
+      const q = new URLSearchParams(location.search).get("today");
+      return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : toISO(new Date());
+    }
+    function newId() { return Math.random().toString(36).slice(2, 9); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+    /* ============================================================
+       저장과 불러오기
+       계획과 체크 기록은 이 기기 브라우저(localStorage)에 저장됩니다.
+       같은 기기·같은 브라우저로 다시 열면 그대로 남아 있습니다.
+       ============================================================ */
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) { const d = JSON.parse(raw); return { plan: d.plan || null, progress: d.progress || {} }; }
+      } catch (e) { /* 저장된 값이 깨졌으면 새로 시작 */ }
+      return { plan: null, progress: {} };
+    }
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ plan: state.plan, progress: state.progress })); }
+      catch (e) { alert("이 브라우저에서는 저장할 수 없어요. 시크릿 모드라면 일반 창에서 열어 주세요."); }
+    }
+
+    /* ============================================================
+       계획 계산 (이 앱의 핵심)
+       ============================================================ */
+    function allDays(plan) { const out = []; for (let d = plan.start; d <= plan.end; d = addDays(d, 1)) out.push(d); return out; }
+    function studyDays(plan) { return allDays(plan).filter(d => !plan.restDays.includes(parseISO(d).getDay())); }
+    function doneOf(date, id) { return (state.progress[date] && state.progress[date][id]) || 0; }
+
+    /*
+      날짜별 목표 분량을 계산합니다.
+      - 지난 날: 그날까지 실제로 한 분량을 빼고, 남은 분량을 남은 공부일 수로 나눔
+      - 오늘부터: 남은 분량을 남은 공부일에 고르게(올림) 나눔
+      그래서 못 끝낸 분량은 자동으로 오늘 이후 날짜에 다시 나눠집니다.
+      progress를 빈 객체로 넘기면 "처음 세운 원래 계획"이 나옵니다.
+    */
+    function schedule(plan, progress, today) {
+      const days = studyDays(plan);
+      const targets = {};
+      days.forEach(d => { targets[d] = {}; });
+      plan.subjects.forEach(s => {
+        let rem = s.total;
+        days.forEach((d, i) => {
+          const left = days.length - i;
+          const t = rem > 0 ? Math.ceil(rem / left) : 0;
+          targets[d][s.id] = t;
+          const done = (progress[d] && progress[d][s.id]) || 0;
+          rem -= d < today ? done : t;
+          if (rem < 0) rem = 0;
+        });
+      });
+      return targets;
+    }
+    function minutesFor(plan, t) {
+      if (!t) return 0;
+      return plan.subjects.reduce((sum, s) => sum + (t[s.id] || 0) * s.minutesPerUnit, 0);
+    }
+
+    /* ============================================================
+       앱 상태
+       ============================================================ */
+    const loaded = load();
+    const state = {
+      plan: loaded.plan,
+      progress: loaded.progress,
+      today: todayISO(),
+      tab: loaded.plan ? "day" : "setup",
+      date: todayISO(),
+      week: null,         // 주간 화면에서 보고 있는 주 번호
+      openPartial: null,  // "일부만" 입력칸이 열린 과목 id
+      form: null,         // 계획 화면에서 고치는 중인 값
+    };
+    function targets() { return state.plan ? schedule(state.plan, state.progress, state.today) : {}; }
+
+    function setDone(date, id, n) {
+      const day = Object.assign({}, state.progress[date] || {});
+      if (n > 0) day[id] = n; else delete day[id];
+      state.progress[date] = day;
+      save();
+      render();
+    }
+
+    /* ============================================================
+       탭 (오늘 / 주간 / 달성률 / 계획)
+       ============================================================ */
+    const TABS = [["day", "오늘"], ["week", "주간"], ["stats", "달성률"], ["setup", "계획"]];
+    function renderTabs() {
+      const html = TABS.map(([id, label]) =>
+        `<button type="button" data-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}><span>${label}</span></button>`).join("");
+      ["tabsTop", "tabsBottom"].forEach(el => {
+        const nav = document.getElementById(el);
+        nav.innerHTML = html;
+        nav.classList.toggle("hidden", !state.plan);
+      });
+    }
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-tab]");
+      if (!b) return;
+      state.tab = b.dataset.tab;
+      if (state.tab === "setup") state.form = null;
+      render();
+      window.scrollTo(0, 0);
+    });
+
+    function renderSummary() {
+      const el = document.getElementById("summary");
+      const plan = state.plan, today = state.today;
+      if (!plan) { el.textContent = ""; return; }
+      let text;
+      if (today < plan.start) text = "방학까지 " + Math.round((parseISO(plan.start) - parseISO(today)) / 86400000) + "일 남았어요";
+      else if (today > plan.end) text = "방학이 끝났어요. 수고했어요!";
+      else text = "방학 " + (allDays(plan).indexOf(today) + 1) + "일째 · 남은 공부일 " + studyDays(plan).filter(d => d >= today).length + "일";
+      el.textContent = fmtDate(plan.start, false) + " ~ " + fmtDate(plan.end, false) + " · " + text;
+    }
+
+    /* ============================================================
+       화면 1: 계획 만들기
+       ============================================================ */
+    function blankForm() {
+      return {
+        start: state.today, end: "", dailyMinutes: 0, restDays: [],
+        subjects: DEFAULT_SUBJECTS.map((s, i) => Object.assign({ id: newId(), color: COLORS[i % COLORS.length] }, s)),
+      };
+    }
+    function renderSetup() {
+      if (!state.form) state.form = state.plan ? JSON.parse(JSON.stringify(state.plan)) : blankForm();
+      const f = state.form;
+      document.getElementById("intro").classList.toggle("hidden", !!state.plan);
+      document.getElementById("startInput").value = f.start;
+      document.getElementById("endInput").value = f.end;
+      document.getElementById("hoursInput").value = f.dailyMinutes ? f.dailyMinutes / 60 : "";
+      document.getElementById("restDays").innerHTML = WEEKDAYS.map((w, i) =>
+        `<button type="button" class="day-btn" data-rest="${i}" aria-pressed="${f.restDays.includes(i)}">${w}</button>`).join("");
+      document.getElementById("subjectList").innerHTML = f.subjects.map((s, i) => `
+        <div class="subject" style="border-left-color:${s.color}">
+          <div class="r1">
+            <label class="field-wrap"><span class="lbl">과목</span>
+              <input class="field" data-i="${i}" data-k="name" value="${esc(s.name)}" placeholder="[내용 입력 필요]" /></label>
+            <label class="field-wrap"><span class="lbl">목표</span>
+              <input class="field" data-i="${i}" data-k="goal" value="${esc(s.goal)}" placeholder="[내용 입력 필요] 예: 문제집 1권" /></label>
+          </div>
+          <div class="r2">
+            <label class="field-wrap"><span class="lbl">전체 분량</span>
+              <input type="number" min="1" inputmode="numeric" class="field" data-i="${i}" data-k="total" value="${s.total || ""}" placeholder="[내용 입력 필요]" /></label>
+            <label class="field-wrap"><span class="lbl">단위</span>
+              <input class="field" data-i="${i}" data-k="unit" value="${esc(s.unit)}" placeholder="쪽" /></label>
+            <label class="field-wrap"><span class="lbl">1단위당 분</span>
+              <input type="number" min="0.5" step="0.5" inputmode="decimal" class="field" data-i="${i}" data-k="minutesPerUnit" value="${s.minutesPerUnit || ""}" placeholder="[내용 입력 필요]" /></label>
+            <button type="button" class="icon-btn" data-remove="${i}" aria-label="${esc(s.name || "과목")} 빼기">✕</button>
+          </div>
+        </div>`).join("");
+      document.getElementById("submitBtn").textContent = state.plan ? "계획 다시 나누기" : "계획표 만들기";
+      document.getElementById("keepNote").classList.toggle("hidden", !(state.plan && Object.keys(state.progress).length));
+      document.getElementById("resetBtn").classList.toggle("hidden", !state.plan);
+      updateFeasibility();
+    }
+
+    // 하루에 필요한 시간 미리 계산해서 보여 주기
+    function updateFeasibility() {
+      const f = state.form;
+      const valid = f.start && f.end && f.start <= f.end;
+      const n = valid ? studyDays(f).length : 0;
+      const need = f.subjects.reduce((a, s) => a + (s.total || 0) * (s.minutesPerUnit || 0), 0);
+      const perDay = n ? need / n : 0;
+      document.getElementById("feasibility").innerHTML =
+        `공부하는 날 <b>${n}일</b> · 하루 평균 <b>${fmtMinutes(perDay)}</b> 필요 (가능 ${f.dailyMinutes ? fmtMinutes(f.dailyMinutes) : "[내용 입력 필요]"})`;
+      const over = f.dailyMinutes > 0 && perDay > f.dailyMinutes;
+      document.getElementById("feasWarn").classList.toggle("hidden", !over);
+      document.getElementById("checkCard").classList.toggle("warn-card", over);
+    }
+
+    // 입력칸이 바뀔 때마다 고치는 중인 값에 반영
+    document.getElementById("setupForm").addEventListener("input", e => {
+      const f = state.form, t = e.target;
+      if (t.id === "startInput") f.start = t.value;
+      else if (t.id === "endInput") f.end = t.value;
+      else if (t.id === "hoursInput") f.dailyMinutes = Math.round((Number(t.value) || 0) * 60);
+      else if (t.dataset.k) {
+        const s = f.subjects[Number(t.dataset.i)], k = t.dataset.k;
+        if (k === "total") s.total = Math.floor(Number(t.value) || 0);
+        else if (k === "minutesPerUnit") s.minutesPerUnit = Number(t.value) || 0;
+        else s[k] = t.value;
+      }
+      updateFeasibility();
+    });
+    document.getElementById("setupForm").addEventListener("click", e => {
+      const f = state.form;
+      const rest = e.target.closest("[data-rest]");
+      if (rest) {
+        const i = Number(rest.dataset.rest);
+        f.restDays = f.restDays.includes(i) ? f.restDays.filter(x => x !== i) : f.restDays.concat(i);
+        renderSetup();
+      }
+      const rm = e.target.closest("[data-remove]");
+      if (rm) { f.subjects.splice(Number(rm.dataset.remove), 1); renderSetup(); }
+    });
+    document.getElementById("addSubject").addEventListener("click", () => {
+      const f = state.form;
+      f.subjects.push({ id: newId(), name: "", goal: "", total: 0, unit: "", minutesPerUnit: 0, color: COLORS[f.subjects.length % COLORS.length] });
+      renderSetup();
+    });
+
+    // "계획표 만들기" 눌렀을 때: 빠진 값 확인 후 저장
+    document.getElementById("setupForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const f = state.form, err = document.getElementById("formError");
+      const fail = msg => { err.textContent = msg; err.classList.remove("hidden"); };
+      if (!f.start || !f.end) return fail("방학 시작일과 종료일을 넣어 주세요.");
+      if (f.start > f.end) return fail("종료일은 시작일과 같거나 뒤여야 해요.");
+      if (!(f.dailyMinutes > 0)) return fail("하루 공부 가능 시간을 넣어 주세요.");
+      if (!studyDays(f).length) return fail("공부하는 날이 하루도 없어요. 쉬는 요일을 줄여 주세요.");
+      const subjects = f.subjects.filter(s => s.name.trim());
+      if (!subjects.length) return fail("과목을 하나 이상 넣어 주세요.");
+      const bad = subjects.find(s => !(s.total > 0) || !s.unit.trim() || !(s.minutesPerUnit > 0));
+      if (bad) return fail(bad.name + "의 전체 분량, 단위, 1단위당 걸리는 시간을 채워 주세요.");
+      err.classList.add("hidden");
+      state.plan = Object.assign({}, f, { subjects: subjects.map(s => Object.assign({}, s, { name: s.name.trim(), unit: s.unit.trim() })) });
+      save();
+      state.date = state.today >= state.plan.start && state.today <= state.plan.end ? state.today : state.plan.start;
+      state.week = null;
+      state.tab = "day";
+      render();
+      window.scrollTo(0, 0);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("계획과 체크 기록을 모두 지울까요? 되돌릴 수 없어요.")) return;
+      state.plan = null; state.progress = {}; state.form = null; state.tab = "setup";
+      save(); render();
+    });
+
+    /* ============================================================
+       화면 2: 일간 (날짜별 할 일 체크)
+       ============================================================ */
+    function renderDay() {
+      const plan = state.plan, date = state.date, today = state.today;
+      const t = targets()[date];
+      const base = schedule(plan, {}, plan.start)[date] || {};
+      const future = date > today;
+      const rows = plan.subjects.filter(s => (t && t[s.id] > 0) || doneOf(date, s.id) > 0);
+      const mins = minutesFor(plan, t);
+      const inRange = today >= plan.start && today <= plan.end;
+
+      let body;
+      if (!t) body = `<p class="center" style="padding:28px 0;font-size:1.1rem">쉬는 날이에요. 푹 쉬고 와요!</p>`;
+      else if (!rows.length) body = `<p class="center" style="padding:28px 0;font-size:1.1rem">이날 할 분량이 없어요. 목표를 모두 끝냈어요!</p>`;
+      else {
+        const allDone = rows.every(s => doneOf(date, s.id) >= (t[s.id] || 0));
+        body = `
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:8px">
+            <b>할 일 ${rows.length}개</b>
+            <span class="small ${mins > plan.dailyMinutes ? "error" : "muted"}">예상 ${fmtMinutes(mins)} / 가능 ${fmtMinutes(plan.dailyMinutes)}</span>
+          </div>
+          <ul class="tasks">${rows.map(s => taskRow(s, t[s.id] || 0, base[s.id] || 0, future, date < today, date)).join("")}</ul>
+          ${future ? `<p class="muted small" style="margin:12px 0 0">체크는 그날이 되면 할 수 있어요. 앞날 분량은 매일 진행에 맞춰 바뀌어요.</p>` : ""}
+          ${allDone ? `<p class="done-msg">이날 할 일을 다 끝냈어요!</p>` : ""}`;
+      }
+
+      document.getElementById("view-day").innerHTML = `
+        <div class="nav-row">
+          <button type="button" class="icon-btn" data-go="-1" ${date <= plan.start ? "disabled" : ""} aria-label="전날">‹</button>
+          <div>
+            <h2 class="title">${date === today ? "오늘" : fmtDate(date)}</h2>
+            <span class="muted small">${date === today ? fmtDate(date) : future ? "다가올 날" : "지난 날"}</span>
+          </div>
+          <button type="button" class="icon-btn" data-go="1" ${date >= plan.end ? "disabled" : ""} aria-label="다음 날">›</button>
+        </div>
+        ${date !== today && inRange ? `<button type="button" class="link-btn small" data-go="today" style="margin-top:6px;font-weight:700">오늘로 가기</button>` : ""}
+        <div class="card" style="margin-top:18px">${body}</div>`;
+    }
+
+    function taskRow(s, target, base, locked, past, date) {
+      const done = doneOf(date, s.id);
+      const complete = target > 0 ? done >= target : done > 0;
+      const extra = target - base; // 원래 계획보다 늘어난 분량 = 밀려서 다시 나눠진 분량
+      let sub = "약 " + fmtMinutes(target * s.minutesPerUnit);
+      if (done > 0 && !complete) sub += " · " + done + esc(s.unit) + "만 했어요";
+      if (past && !complete) sub += " · 남은 분량은 다음 날로 옮겼어요";
+      const open = state.openPartial === s.id && !locked;
+      return `
+        <li class="task ${complete ? "done" : ""}">
+          <div class="task-top">
+            <button type="button" class="check" role="checkbox" aria-checked="${complete}" ${locked ? "disabled" : ""}
+              data-check="${s.id}" data-target="${target}" data-complete="${complete}"
+              aria-label="${esc(s.name)} ${target}${esc(s.unit)} 완료" style="background:${complete ? s.color : "#fff"}">${complete ? "✓" : ""}</button>
+            <div class="task-body">
+              <span class="hl-text" style="background:linear-gradient(transparent 55%, ${s.color} 55%, ${s.color} 92%, transparent 92%)">${esc(s.name)}</span>
+              <span class="${complete ? "strike" : ""}">${target}${esc(s.unit)}</span>
+              ${!locked && extra > 0 ? `<span class="extra">밀린 분량 +${extra}${esc(s.unit)}</span>` : ""}
+              <div class="muted small">${sub}</div>
+            </div>
+            ${locked ? "" : `<button type="button" class="ghost-btn" data-partial="${s.id}">${open ? "닫기" : "일부만"}</button>`}
+          </div>
+          ${open ? `<div class="partial">
+            <label class="small" for="p-${s.id}">한 분량</label>
+            <input id="p-${s.id}" type="number" min="0" inputmode="numeric" class="field" data-amount="${s.id}" value="${done || ""}" placeholder="0" />
+            <span class="small">${esc(s.unit)}</span></div>` : ""}
+        </li>`;
+    }
+
+    const dayView = document.getElementById("view-day");
+    dayView.addEventListener("click", e => {
+      const go = e.target.closest("[data-go]");
+      if (go) {
+        state.date = go.dataset.go === "today" ? state.today : addDays(state.date, Number(go.dataset.go));
+        state.openPartial = null;
+        return render();
+      }
+      const c = e.target.closest("[data-check]");
+      if (c) return setDone(state.date, c.dataset.check, c.dataset.complete === "true" ? 0 : Number(c.dataset.target));
+      const p = e.target.closest("[data-partial]");
+      if (p) { state.openPartial = state.openPartial === p.dataset.partial ? null : p.dataset.partial; render(); }
+    });
+    // "일부만" 칸: 입력을 마치면(칸을 벗어나거나 엔터) 저장
+    dayView.addEventListener("change", e => {
+      const id = e.target.dataset.amount;
+      if (id) setDone(state.date, id, Math.max(0, Math.floor(Number(e.target.value) || 0)));
+    });
+
+    /* ============================================================
+       화면 3: 주간 계획표
+       ============================================================ */
+    function weeksOf(plan) {
+      const out = []; let cur = [];
+      allDays(plan).forEach(d => {
+        if (parseISO(d).getDay() === 1 && cur.length) { out.push(cur); cur = []; } // 월요일마다 새 주
+        cur.push(d);
+      });
+      if (cur.length) out.push(cur);
+      return out;
+    }
+    function renderWeek() {
+      const plan = state.plan, today = state.today, T = targets();
+      const weeks = weeksOf(plan);
+      if (state.week === null) state.week = Math.max(0, weeks.findIndex(w => w.includes(today)));
+      const wi = Math.min(state.week, weeks.length - 1);
+      const week = weeks[wi];
+      const weekMins = week.reduce((a, d) => a + minutesFor(plan, T[d]), 0);
+
+      const items = week.map(d => {
+        const t = T[d], dow = parseISO(d).getDay();
+        const subs = plan.subjects.filter(s => t && t[s.id] > 0);
+        const n = subs.filter(s => doneOf(d, s.id) >= t[s.id]).length;
+        let badge = "";
+        if (t && subs.length) {
+          if (n === subs.length) badge = `<span class="badge done">완료</span>`;
+          else if (d < today) badge = `<span class="badge missed">${n}/${subs.length}</span>`;
+          else if (d === today) badge = `<span class="badge today">${n}/${subs.length}</span>`;
+        }
+        const chips = !t ? `<span class="muted">쉬는 날</span>` : !subs.length ? `<span class="muted">할 분량 없음</span>` :
+          subs.map(s => {
+            const ok = doneOf(d, s.id) >= t[s.id];
+            return `<span class="chip ${ok ? "ok" : ""}" style="background:${ok ? s.color : "#fff"}">${ok ? "✓ " : ""}${esc(s.name)} ${t[s.id]}${esc(s.unit)}</span>`;
+          }).join("");
+        return `<li><button type="button" class="card week-day ${d === today ? "today" : ""} ${!t ? "rest" : ""}" data-pick="${d}">
+            <span class="date-col"><span class="dow ${dow === 0 ? "sun" : dow === 6 ? "sat" : ""}">${WEEKDAYS[dow]}</span><b>${parseISO(d).getDate()}</b></span>
+            <span class="chips">${chips}</span>${badge}</button></li>`;
+      }).join("");
+
+      document.getElementById("view-week").innerHTML = `
+        <div class="nav-row">
+          <button type="button" class="icon-btn" data-wk="-1" ${wi <= 0 ? "disabled" : ""} aria-label="이전 주">‹</button>
+          <div>
+            <h2 class="title">${wi + 1}주차</h2>
+            <span class="muted small">${fmtDate(week[0], false)} ~ ${fmtDate(week[week.length - 1], false)} · 예상 ${fmtMinutes(weekMins)}</span>
+          </div>
+          <button type="button" class="icon-btn" data-wk="1" ${wi >= weeks.length - 1 ? "disabled" : ""} aria-label="다음 주">›</button>
+        </div>
+        <div class="legend">${plan.subjects.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>
+        <ul class="week-list">${items}</ul>`;
+    }
+    document.getElementById("view-week").addEventListener("click", e => {
+      const wk = e.target.closest("[data-wk]");
+      if (wk) { state.week += Number(wk.dataset.wk); return render(); }
+      const pick = e.target.closest("[data-pick]");
+      if (pick) { state.date = pick.dataset.pick; state.tab = "day"; render(); window.scrollTo(0, 0); }
+    });
+
+    /* ============================================================
+       화면 4: 과목별 달성률 (막대그래프)
+       ============================================================ */
+    function renderStats() {
+      const plan = state.plan, today = state.today;
+      const days = studyDays(plan);
+      const base = schedule(plan, {}, plan.start);
+      const done = {};
+      plan.subjects.forEach(s => { done[s.id] = 0; });
+      Object.values(state.progress).forEach(day => Object.entries(day).forEach(([id, n]) => { if (id in done) done[id] += n; }));
+      const overall = Math.round(plan.subjects.reduce((a, s) => a + Math.min(1, done[s.id] / s.total), 0) / plan.subjects.length * 100);
+      const studied = days.filter(d => d <= today && Object.keys(state.progress[d] || {}).length).length;
+
+      const bars = plan.subjects.map(s => {
+        const d = Math.min(done[s.id], s.total);
+        const pct = Math.round(d / s.total * 100);
+        const expected = days.filter(x => x < today).reduce((a, x) => a + (base[x][s.id] || 0), 0); // 어제까지 원래 계획 분량
+        const ePct = Math.min(100, expected / s.total * 100);
+        const msg = d >= s.total ? "목표 달성!" : d >= expected ? "계획에 맞게 가고 있어요" : "계획보다 " + (expected - d) + esc(s.unit) + " 늦어요 · 남은 날에 다시 나눴어요";
+        return `<li>
+            <div class="bar-head">
+              <span><b>${esc(s.name)}</b> <span class="muted small">${esc(s.goal)}</span></span>
+              <span class="small"><span class="pct">${pct}%</span> <span class="muted">${d}/${s.total}${esc(s.unit)}</span></span>
+            </div>
+            <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(s.name)} 달성률">
+              <div class="bar-fill" style="width:${pct}%;background:${s.color}"></div>
+              ${ePct > 0 && ePct < 100 ? `<div class="bar-mark" style="left:${ePct}%"></div>` : ""}
+            </div>
+            <p class="muted" style="font-size:0.75rem;margin:4px 0 0">${msg}</p>
+          </li>`;
+      }).join("");
+
+      document.getElementById("view-stats").innerHTML = `
+        <div class="card big">
+          <div class="num">${overall}<span style="font-size:1.8rem">%</span></div>
+          <div><b>전체 달성률</b><div class="muted small">공부한 날 ${studied}일 · 전체 공부일 ${days.length}일</div></div>
+        </div>
+        <div class="card">
+          <h2 class="title">과목별 달성률</h2>
+          <p class="muted small" style="margin:4px 0 0">검은 눈금은 계획대로라면 어제까지 했어야 할 지점이에요.</p>
+          <ul class="bars">${bars}</ul>
+        </div>`;
+    }
+
+    /* ============================================================
+       화면 그리기: 지금 고른 탭만 보이게
+       ============================================================ */
+    function render() {
+      if (!state.plan) state.tab = "setup";
+      renderTabs();
+      renderSummary();
+      ["setup", "day", "week", "stats"].forEach(v =>
+        document.getElementById("view-" + v).classList.toggle("hidden", state.tab !== v));
+      if (state.tab === "setup") renderSetup();
+      if (state.tab === "day") renderDay();
+      if (state.tab === "week") renderWeek();
+      if (state.tab === "stats") renderStats();
+    }
+    render();
+  </script>
+</body>
+</html>
